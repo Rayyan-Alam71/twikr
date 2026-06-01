@@ -1,10 +1,10 @@
 import { createUploadthing, type FileRouter } from "uploadthing/next";
-import { UploadThingError } from "uploadthing/server";
-import pdf from "pdf-parse-new"
-import prisma from "@/lib/prisma";
+import {v4 as uuid} from "uuid"
 import { promises } from "fs";
 import path from "path";
 import { getDocumentProxy, extractText, extractLinks} from "unpdf"
+import { inngest } from "@/inngest/client";
+import prisma from "@/lib/prisma";
 const f = createUploadthing();
 
 // const auth = (req: Request) => ({ id: "fakeId" }); // Fake auth function
@@ -40,21 +40,36 @@ export const ourFileRouter = {
       console.log("file url", file.ufsUrl);
     
       try{
-        // download the uploaded file
-        const response = await fetch(file.ufsUrl)
-        const buffer = await response.arrayBuffer()
 
-        // parse the pdf 
-        const pdf = await getDocumentProxy(new Uint8Array(buffer))
+        // const analysis = await prisma.analyses.create({
+        //   data : {
+        //     userId :  "userId",
+        //     resumeUrl : file.ufsUrl,
+        //     jobDescription :  
+        //   }
+        // })
+        await inngest.send({
+          name : "app/task.created",
+          data : {
+            analysisId : String(uuid())
+          }
+        })
+        // // download the uploaded file
+        // const response = await fetch(file.ufsUrl)
+        // const buffer = await response.arrayBuffer()
 
-        // extract the text and total pages
-        const { totalPages, text} = await extractText(pdf, { mergePages : true})
+        // // parse the pdf 
+        // const pdf = await getDocumentProxy(new Uint8Array(buffer))
 
-        // extract links
-        const { links } = await extractLinks(pdf)
-        const filePath = path.join(process.cwd(), 'data', 'output.txt')
-        await promises.writeFile(filePath, JSON.stringify({CONTENT : text, TOTALPAGES:totalPages, LINKS:links}), 'utf-8')
+        // // extract the text and total pages
+        // const { totalPages, text} = await extractText(pdf, { mergePages : true})
 
+        // // extract links
+        // const { links } = await extractLinks(pdf)
+        // const filePath = path.join(process.cwd(), 'data', 'output.txt')
+        // await promises.writeFile(filePath, JSON.stringify({CONTENT : text, TOTALPAGES:totalPages, LINKS:links}), 'utf-8')
+
+        
       }catch(e:any){
         console.error(e)
         console.log("some error occurred")
